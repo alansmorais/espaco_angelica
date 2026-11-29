@@ -161,7 +161,7 @@ export const INITIAL_DAY_SCHEDULES: DayScheduleConfig[] = [
   { dayKey: 'sex', dayLabel: 'Sexta-feira', isOpen: true, openTime: '09:00', closeTime: '20:00' },
   { dayKey: 'sab', dayLabel: 'Sábado', isOpen: true, openTime: '08:30', closeTime: '18:00' },
   { dayKey: 'dom', dayLabel: 'Domingo', isOpen: false, openTime: '00:00', closeTime: '00:00' },
-  { dayKey: 'seg', dayLabel: 'Segunda-feira', isOpen: false, openTime: '00:00', closeTime: '00:00' }
+  { dayKey: 'seg', dayLabel: 'Segunda-feira', isOpen: true, openTime: '09:00', closeTime: '19:30' }
 ];
 
 export const SERVICE_PHOTO_PRESETS = [
