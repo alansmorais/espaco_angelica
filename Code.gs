@@ -770,6 +770,8 @@ function doPost(e) {
       // titles/prices can never override the canonical add-on price.
       var OFFICIAL_BOOKING_ADD_ONS = {
         "adicional-esmaltacao-gel": { id: "adicional-esmaltacao-gel", title: "Esmaltação em Gel", price: 25 },
+        // Legacy ID observed in earlier booking payloads; normalize to the current canonical ID.
+        "adgen-gel": { id: "adicional-esmaltacao-gel", title: "Esmaltação em Gel", price: 25 },
         "adicional-gel-francesinha": { id: "adicional-gel-francesinha", title: "Esmaltação em Gel + decoração simples (Francesinha)", price: 30 },
         "adicional-esmaltacao-tradicional": { id: "adicional-esmaltacao-tradicional", title: "Esmaltação Tradicional", price: 15 },
         "adicional-baby-boomer": { id: "adicional-baby-boomer", title: "Baby Boomer", price: 30 },
@@ -794,8 +796,10 @@ function doPost(e) {
 
       var additionalIds = Array.isArray(data.additionalServiceIds) ? data.additionalServiceIds : [];
       var additionalTitles = [];
+      var canonicalAdditionalIds = [];
       var additionalTotal = 0;
       var seenAdditionalIds = {};
+      var seenCanonicalAdditionalIds = {};
       for (var ai = 0; ai < additionalIds.length; ai++) {
         var additionalId = String(additionalIds[ai] || "").trim();
         var additionalIdKey = additionalId.toLowerCase();
@@ -807,6 +811,12 @@ function doPost(e) {
         if (!additionalCanonical || !additionalCanonical.title || !isFinite(additionalCanonical.price) || additionalCanonical.price < 0) {
           return responseJSON({ status: "error", message: "Serviço adicional não encontrado, inativo ou com preço inválido no catálogo oficial: " + additionalId });
         }
+        var canonicalAdditionalIdKey = String(additionalCanonical.id).toLowerCase();
+        if (seenCanonicalAdditionalIds[canonicalAdditionalIdKey]) {
+          return responseJSON({ status: "error", message: "Serviço adicional duplicado." });
+        }
+        seenCanonicalAdditionalIds[canonicalAdditionalIdKey] = true;
+        canonicalAdditionalIds.push(additionalCanonical.id);
         additionalTitles.push(additionalCanonical.title);
         additionalTotal += additionalCanonical.price;
       }
@@ -961,7 +971,7 @@ function doPost(e) {
         data.notes ? String(data.notes).trim() : '',
         location,
         location === 'home' ? homeAddress : '',
-        JSON.stringify(Array.isArray(data.additionalServiceIds) ? data.additionalServiceIds : []),
+        JSON.stringify(canonicalAdditionalIds),
         data.customRequest ? String(data.customRequest).trim() : '',
         data.serviceId ? String(data.serviceId).trim() : ''
       ]);
