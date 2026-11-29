@@ -29,8 +29,6 @@ export const ManualBookingModal: React.FC<ManualBookingModalProps> = ({
   const [additionalServiceIds, setAdditionalServiceIds] = useState<string[]>([]);
   const [showAdditionalServices, setShowAdditionalServices] = useState(false);
   const [customRequest, setCustomRequest] = useState('');
-  const [appointmentLocation, setAppointmentLocation] = useState<'salon' | 'home'>('salon');
-  const [homeAddress, setHomeAddress] = useState('');
   const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }));
   const [time, setTime] = useState('14:30');
   const [paymentMode, setPaymentMode] = useState<'sinal_40' | 'pre_pagamento_100'>('sinal_40');
@@ -90,11 +88,6 @@ export const ManualBookingModal: React.FC<ManualBookingModalProps> = ({
       setSubmitError('Por favor, informe a data e o horário do atendimento.');
       return;
     }
-    if (appointmentLocation === 'home' && homeAddress.trim().length < 8) {
-      setSubmitError('Informe o endereço completo para atendimento em domicílio.');
-      return;
-    }
-
     setIsSubmitting(true);
 
     // Reuse appointmentId across retries to prevent duplicate Google Sheets records
@@ -123,8 +116,7 @@ export const ManualBookingModal: React.FC<ManualBookingModalProps> = ({
       serviceId: serv.id,
       additionalServiceIds,
       customRequest: customRequest.trim() || undefined,
-      appointmentLocation,
-      homeAddress: appointmentLocation === 'home' ? homeAddress.trim() : undefined,
+      appointmentLocation: 'salon',
       serviceTitle: [serv.title, ...additionalServices.map(service => service.title)].join(' + '),
       servicePrice: `R$ ${formatBRL(totalPrice)}`,
       serviceDuration: serv.duration,
@@ -315,15 +307,6 @@ export const ManualBookingModal: React.FC<ManualBookingModalProps> = ({
               <textarea value={customRequest} onChange={event => setCustomRequest(event.target.value)} rows={2}
                 className="mt-1 w-full rounded-lg border border-[#E8D9B5] bg-[#FDFBF9] p-2" />
             </label>
-            <label className="block font-semibold pt-2">Local do atendimento</label>
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2"><input type="radio" name="manualLocation" checked={appointmentLocation === 'salon'} onChange={() => setAppointmentLocation('salon')} /> Espaço</label>
-              <label className="flex items-center gap-2"><input type="radio" name="manualLocation" checked={appointmentLocation === 'home'} onChange={() => setAppointmentLocation('home')} /> Domicílio</label>
-            </div>
-            {appointmentLocation === 'home' && <label className="block font-semibold">Endereço completo *
-              <textarea required value={homeAddress} onChange={event => setHomeAddress(event.target.value)} rows={2}
-                className="mt-1 w-full rounded-lg border border-[#E8D9B5] bg-[#FDFBF9] p-2" />
-            </label>}
             <div className="font-bold text-sm">Total dos serviços: R$ {formatBRL(totalPrice)}</div>
           </div>
 
