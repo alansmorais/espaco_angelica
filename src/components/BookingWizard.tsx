@@ -60,8 +60,6 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
   const [tempAdditionalServiceIds, setTempAdditionalServiceIds] = useState<string[]>([]);
   const [showAdditionalServices, setShowAdditionalServices] = useState(false);
   const [customRequest, setCustomRequest] = useState<string>('');
-  const [appointmentLocation, setAppointmentLocation] = useState<'salon' | 'home'>('salon');
-  const [homeAddress, setHomeAddress] = useState<string>('');
   const [clientName, setClientName] = useState<string>('');
   const [clientPhone, setClientPhone] = useState<string>('');
   const [clientEmail, setClientEmail] = useState<string>('');
@@ -299,11 +297,6 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
       alert('Por favor informe seu telefone WhatsApp para contato.');
       return;
     }
-    if (appointmentLocation === 'home' && homeAddress.trim().length < 8) {
-      setSubmissionError('Informe o endereço completo para atendimento em domicílio.');
-      return;
-    }
-
     setIsSubmittingBooking(true);
     setSubmissionError(null);
 
@@ -343,8 +336,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
       serviceId: selectedService.id,
       additionalServiceIds,
       customRequest: customRequest.trim() || undefined,
-      appointmentLocation,
-      homeAddress: appointmentLocation === 'home' ? homeAddress.trim() : undefined,
+      appointmentLocation: 'salon',
       serviceTitle: [selectedService.title, ...additionalServiceIds.map(id => BOOKING_ADD_ONS.find(addOn => addOn.id === id)?.title).filter((title): title is string => Boolean(title))].join(' + '),
       servicePrice: `R$ ${formatBRL(servicePrice)}`,
       serviceDuration: selectedService.duration,
@@ -499,7 +491,7 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
                   </h3>
                 </div>
                 <span className="font-jakarta text-[11px] text-[#786C63]">
-                  Atendimento Terça a Sábado
+                  Atendimento Segunda a Sábado
                 </span>
               </div>
 
@@ -1017,20 +1009,6 @@ export const BookingWizard: React.FC<BookingWizardProps> = ({
                     rows={2} className="mt-1 w-full rounded-lg border border-[#E8D9B5] bg-[#FDFBF9] p-2 text-xs" />
                 </label>
                 <p className="text-[10px] text-[#786C63]">Pedidos personalizados precisam de confirmação manual e não alteram o total automaticamente.</p>
-              </div>
-              <div className="py-4 border-b border-[#E8D9B5] space-y-3">
-                <h4 className="font-syne font-semibold text-sm text-[#49382E] pt-1">Local do atendimento</h4>
-                <div className="flex flex-wrap gap-4 text-xs">
-                  <label className="flex items-center gap-2"><input type="radio" name="appointmentLocation" checked={appointmentLocation === 'salon'} onChange={() => setAppointmentLocation('salon')} /> No Espaço</label>
-                  <label className="flex items-center gap-2"><input type="radio" name="appointmentLocation" checked={appointmentLocation === 'home'} onChange={() => setAppointmentLocation('home')} /> Em domicílio</label>
-                </div>
-                {appointmentLocation === 'home' && (
-                  <label className="block text-xs font-semibold text-[#49382E]">Endereço completo *
-                    <textarea required value={homeAddress} onChange={event => setHomeAddress(event.target.value)}
-                      placeholder="Rua, número, bairro, cidade e referência" rows={2}
-                      className="mt-1 w-full rounded-lg border border-[#E8D9B5] bg-[#FDFBF9] p-2 text-xs" />
-                  </label>
-                )}
               </div>
 
               {/* Booking Specifications */}
