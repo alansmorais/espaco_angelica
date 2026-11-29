@@ -1651,11 +1651,11 @@ app.post('/api/notifications/new-booking', async (req: Request, res: Response) =
       }
       const requestedDate = new Date(`${dateKey}T12:00:00-03:00`);
       const weekday = requestedDate.getUTCDay();
-      if (weekday === 0 || weekday === 1) {
-        return res.status(400).json({ success: false, error: 'O salão atende de terça-feira a sábado. Selecione outro dia.' });
+      if (weekday === 0) {
+        return res.status(400).json({ success: false, error: 'O salão atende de segunda-feira a sábado. Selecione outro dia.' });
       }
-      if (payload.appointmentLocation === 'home' && (typeof payload.homeAddress !== 'string' || payload.homeAddress.trim().length < 8)) {
-        return res.status(400).json({ success: false, error: 'O endereço completo é obrigatório para atendimento em domicílio.' });
+      if (payload.appointmentLocation === 'home') {
+        return res.status(400).json({ success: false, error: 'Atendimento em domicílio não está disponível. Selecione No Espaço.' });
       }
     }
 

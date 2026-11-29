@@ -765,6 +765,29 @@ function doPost(e) {
         return null;
       }
 
+      // Add-ons are a separate, code-controlled official catalogue shared with server.ts.
+      // Resolve these exact IDs before consulting the spreadsheet so browser-supplied
+      // titles/prices can never override the canonical add-on price.
+      var OFFICIAL_BOOKING_ADD_ONS = {
+        "adicional-esmaltacao-gel": { id: "adicional-esmaltacao-gel", title: "Esmaltação em Gel", price: 25 },
+        // Legacy ID observed in earlier booking payloads; normalize to the current canonical ID.
+        "adgen-gel": { id: "adicional-esmaltacao-gel", title: "Esmaltação em Gel", price: 25 },
+        "adicional-gel-francesinha": { id: "adicional-gel-francesinha", title: "Esmaltação em Gel + decoração simples (Francesinha)", price: 30 },
+        "adicional-esmaltacao-tradicional": { id: "adicional-esmaltacao-tradicional", title: "Esmaltação Tradicional", price: 15 },
+        "adicional-baby-boomer": { id: "adicional-baby-boomer", title: "Baby Boomer", price: 30 },
+        "adicional-encapsulada": { id: "adicional-encapsulada", title: "Encapsulada", price: 30 },
+        "adicional-cromado": { id: "adicional-cromado", title: "Cromado", price: 30 },
+        "adicional-espelhado": { id: "adicional-espelhado", title: "Espelhado", price: 30 },
+        "adicional-olho-de-gato": { id: "adicional-olho-de-gato", title: "Olho de gato", price: 30 },
+        "adicional-reversa-3d": { id: "adicional-reversa-3d", title: "Reversa 3D", price: 40 }
+      };
+
+      function findOfficialAddOn(serviceId) {
+        var addOnId = String(serviceId || "").trim().toLowerCase();
+        var addOn = OFFICIAL_BOOKING_ADD_ONS[addOnId];
+        return addOn ? { id: addOn.id, title: addOn.title, price: addOn.price, active: true } : null;
+      }
+
       var serviceKey = data.serviceId ? String(data.serviceId).trim() : "";
       var canonical = findOfficialService(serviceKey, data.serviceTitle);
       if (!canonical || !canonical.title || !isFinite(canonical.price) || canonical.price < 0) {
@@ -773,8 +796,10 @@ function doPost(e) {
 
       var additionalIds = Array.isArray(data.additionalServiceIds) ? data.additionalServiceIds : [];
       var additionalTitles = [];
+      var canonicalAdditionalIds = [];
       var additionalTotal = 0;
       var seenAdditionalIds = {};
+      var seenCanonicalAdditionalIds = {};
       for (var ai = 0; ai < additionalIds.length; ai++) {
         var additionalId = String(additionalIds[ai] || "").trim();
         var additionalIdKey = additionalId.toLowerCase();
@@ -782,10 +807,16 @@ function doPost(e) {
           return responseJSON({ status: "error", message: "Serviço adicional inválido ou duplicado." });
         }
         seenAdditionalIds[additionalIdKey] = true;
-        var additionalCanonical = findOfficialService(additionalId, "");
+        var additionalCanonical = findOfficialAddOn(additionalId) || findOfficialService(additionalId, "");
         if (!additionalCanonical || !additionalCanonical.title || !isFinite(additionalCanonical.price) || additionalCanonical.price < 0) {
           return responseJSON({ status: "error", message: "Serviço adicional não encontrado, inativo ou com preço inválido no catálogo oficial: " + additionalId });
         }
+        var canonicalAdditionalIdKey = String(additionalCanonical.id).toLowerCase();
+        if (seenCanonicalAdditionalIds[canonicalAdditionalIdKey]) {
+          return responseJSON({ status: "error", message: "Serviço adicional duplicado." });
+        }
+        seenCanonicalAdditionalIds[canonicalAdditionalIdKey] = true;
+        canonicalAdditionalIds.push(additionalCanonical.id);
         additionalTitles.push(additionalCanonical.title);
         additionalTotal += additionalCanonical.price;
       }
@@ -940,7 +971,7 @@ function doPost(e) {
         data.notes ? String(data.notes).trim() : '',
         location,
         location === 'home' ? homeAddress : '',
-        JSON.stringify(Array.isArray(data.additionalServiceIds) ? data.additionalServiceIds : []),
+        JSON.stringify(canonicalAdditionalIds),
         data.customRequest ? String(data.customRequest).trim() : '',
         data.serviceId ? String(data.serviceId).trim() : ''
       ]);
